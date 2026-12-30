@@ -77,7 +77,7 @@ fun PatternCanvasPreview(
                     val cx = pad + 20f
                     val cy = pad + 20f
                     val maxR = minOf(w, h) - pad * 2.2f
-                    val innerR = (maxR * (geometry.radiusCm / maxOf(geometry.widthCm, 1.0))).coerceIn(28f, maxR * 0.55f)
+                    val innerR = (maxR * (geometry.radiusCm / maxOf(geometry.widthCm, 1.0)).toFloat()).coerceIn(28f, maxR * 0.55f)
                     val path = Path().apply {
                         moveTo(cx + innerR, cy)
                         lineTo(cx + maxR, cy)
