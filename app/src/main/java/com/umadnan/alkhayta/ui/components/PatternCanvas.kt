@@ -44,7 +44,7 @@ fun PatternCanvasPreview(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "باترونة مقياسية حيّة تتشكل بالقياسات (الصلب = القص | المتقطع = الخياطة)",
+            text = "باترونة جاهزة للتطبيق على القماش (الصلب = القص | المتقطع = الخياطة)",
             fontSize = 11.sp,
             color = TextSecondary,
             fontWeight = FontWeight.Medium
@@ -54,38 +54,45 @@ fun PatternCanvasPreview(
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(300.dp)
+                .height(340.dp)
                 .background(Color(0xFFFCFBF8), RoundedCornerShape(12.dp))
         ) {
             val w = size.width
             val h = size.height
-            val pad = 42f
-            val availW = max(80f, w - pad * 2f)
-            val availH = max(80f, h - pad * 2f)
+            val pad = 54f
+            val availW = max(90f, w - pad * 2f)
+            val availH = max(90f, h - pad * 2f)
 
             val cutStroke = Stroke(width = 4f)
             val stitchStroke = Stroke(
                 width = 2.6f,
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 7f), 0f)
             )
-            val seamPxColor = EmeraldDeep
-            val stitchColor = GoldChampagne
+            val dimLineColor = Color(0xFF6B7280)
+            val dimDash = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f)
 
             val labelPaint = Paint().apply {
                 isAntiAlias = true
                 color = android.graphics.Color.parseColor("#134E4A")
-                textSize = 26f
+                textSize = 24f
                 textAlign = Paint.Align.CENTER
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             }
             val subPaint = Paint().apply {
                 isAntiAlias = true
                 color = android.graphics.Color.parseColor("#9A6B32")
-                textSize = 23f
+                textSize = 21f
+                textAlign = Paint.Align.CENTER
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+            val smallPaint = Paint().apply {
+                isAntiAlias = true
+                color = android.graphics.Color.parseColor("#374151")
+                textSize = 19f
                 textAlign = Paint.Align.CENTER
             }
 
-            // شبكة قياس خفيفة في الخلفية
+            // خلفية شبكة قياس
             val gridStep = 28f
             var gx = 0f
             while (gx <= w) {
@@ -98,6 +105,7 @@ fun PatternCanvasPreview(
                 gy += gridStep
             }
 
+            val nc = drawContext.canvas.nativeCanvas
             val seamCm = max(0.0, seamAllowanceCm).toFloat()
 
             when (geometry.shapeKind) {
@@ -106,6 +114,7 @@ fun PatternCanvasPreview(
                     val innerCm = max(1.0, geometry.radiusCm).toFloat().coerceAtMost(outerCm * 0.75f)
                     val totalCm = outerCm + seamCm
                     val scale = min(availW / totalCm, availH / totalCm)
+                    val netSkirtLen = max(0.0, geometry.widthCm - geometry.radiusCm)
 
                     val cx = pad + (availW - totalCm * scale) * 0.25f
                     val cy = pad + (availH - totalCm * scale) * 0.25f
@@ -131,22 +140,14 @@ fun PatternCanvasPreview(
                         close()
                     }
 
-                    drawPath(cutPath, seamPxColor, style = cutStroke)
-                    drawPath(stitchPath, stitchColor, style = stitchStroke)
+                    drawPath(cutPath, EmeraldDeep, style = cutStroke)
+                    drawPath(stitchPath, GoldChampagne, style = stitchStroke)
                     drawCircle(GoldChampagne, radius = 6f, center = Offset(cx, cy))
 
-                    drawContext.canvas.nativeCanvas.drawText(
-                        "R = ${f1(geometry.radiusCm)} سم",
-                        cx + rIn * 0.9f,
-                        cy - 10f,
-                        labelPaint
-                    )
-                    drawContext.canvas.nativeCanvas.drawText(
-                        "الخارجي = ${f1(geometry.widthCm)} سم",
-                        cx + rOut * 0.55f,
-                        cy + rOut * 0.55f,
-                        subPaint
-                    )
+                    nc.drawText("R = ${f1(geometry.radiusCm)} سم", cx + rIn * 0.9f, cy - 12f, labelPaint)
+                    nc.drawText("طول التنورة = ${f1(netSkirtLen)} سم", cx + (rIn + rOut) * 0.5f, cy + 28f, subPaint)
+                    nc.drawText("الكلي = ${f1(geometry.widthCm)} سم", cx + rOut * 0.55f, cy + rOut * 0.65f, labelPaint)
+                    nc.drawText("هامش: ${f1(seamAllowanceCm)} سم", cx + rOut * 0.45f, cy + rOutCut + 28f, smallPaint)
                 }
 
                 "SLEEVE" -> {
@@ -183,28 +184,15 @@ fun PatternCanvasPreview(
                         close()
                     }
 
-                    drawPath(cutPath, seamPxColor, style = cutStroke)
-                    drawPath(stitchPath, stitchColor, style = stitchStroke)
-                    drawLine(EmeraldDeep.copy(alpha = 0.5f), Offset(midX, topY), Offset(midX, botY), 2f)
+                    drawPath(cutPath, EmeraldDeep, style = cutStroke)
+                    drawPath(stitchPath, GoldChampagne, style = stitchStroke)
+                    drawLine(dimLineColor, Offset(midX, topY), Offset(midX, botY), 2f, pathEffect = dimDash)
+                    drawLine(dimLineColor, Offset(midX - halfBicep, capY), Offset(midX + halfBicep, capY), 2f, pathEffect = dimDash)
 
-                    drawContext.canvas.nativeCanvas.drawText(
-                        "عرض الذند ${f1(geometry.hipHalfCm)} سم",
-                        midX,
-                        capY - 8f,
-                        labelPaint
-                    )
-                    drawContext.canvas.nativeCanvas.drawText(
-                        "المعصم ${f1(geometry.waistHalfCm)} سم",
-                        midX,
-                        botY + s + 28f,
-                        subPaint
-                    )
-                    drawContext.canvas.nativeCanvas.drawText(
-                        "الطول ${f1(geometry.heightCm)} سم",
-                        midX + halfBicep + s + 44f,
-                        (topY + botY) / 2f,
-                        labelPaint
-                    )
+                    nc.drawText("رأس الكم ${f1(geometry.armholeDepthCm)} سم", midX - 2f, (topY + capY) / 2f, subPaint)
+                    nc.drawText("الذند ${f1(geometry.hipHalfCm)} سم", midX, capY + 24f, labelPaint)
+                    nc.drawText("المعصم ${f1(geometry.waistHalfCm)} سم", midX, botY + s + 28f, labelPaint)
+                    nc.drawText("الطول ${f1(geometry.heightCm)}", midX + halfBicep + s + 44f, (topY + botY) / 2f, labelPaint)
                 }
 
                 "COLLAR" -> {
@@ -240,22 +228,14 @@ fun PatternCanvasPreview(
                         close()
                     }
 
-                    drawPath(cutPath, seamPxColor, style = cutStroke)
-                    drawPath(stitchPath, stitchColor, style = stitchStroke)
+                    drawPath(cutPath, EmeraldDeep, style = cutStroke)
+                    drawPath(stitchPath, GoldChampagne, style = stitchStroke)
                     drawLine(GoldChampagne, Offset(left, midY), Offset(right, midY), 2f)
 
-                    drawContext.canvas.nativeCanvas.drawText(
-                        "طول الياقة ${f1(geometry.widthCm)} سم",
-                        w / 2f,
-                        top - s - 12f,
-                        labelPaint
-                    )
-                    drawContext.canvas.nativeCanvas.drawText(
-                        "ارتفاع ${f1(geometry.heightCm)} سم",
-                        w / 2f,
-                        bottom + s + 28f,
-                        subPaint
-                    )
+                    nc.drawText("طول الياقة: ${f1(geometry.widthCm)} سم", w / 2f, top - s - 14f, labelPaint)
+                    nc.drawText("القلاب ${f1(geometry.armholeDepthCm)} سم", w / 2f, (top + midY) / 2f + 6f, subPaint)
+                    nc.drawText("القاعدة ${f1(geometry.neckDepthCm)} سم", w / 2f, (midY + bottom) / 2f + 6f, subPaint)
+                    nc.drawText("الكلي: ${f1(geometry.heightCm)} سم", w / 2f, bottom + s + 28f, smallPaint)
                 }
 
                 "TROUSERS" -> {
@@ -294,26 +274,16 @@ fun PatternCanvasPreview(
                         close()
                     }
 
-                    drawPath(cutPath, seamPxColor, style = cutStroke)
-                    drawPath(stitchPath, stitchColor, style = stitchStroke)
-                    drawContext.canvas.nativeCanvas.drawText(
-                        "عرض الفخذ ${f1(geometry.widthCm)} سم",
-                        (left + crotchRight) / 2f,
-                        riseY - 10f,
-                        labelPaint
-                    )
-                    drawContext.canvas.nativeCanvas.drawText(
-                        "الحجر ${f1(geometry.armholeDepthCm)} سم",
-                        left - 34f,
-                        (top + riseY) / 2f,
-                        subPaint
-                    )
-                    drawContext.canvas.nativeCanvas.drawText(
-                        "الطول ${f1(geometry.heightCm)} سم",
-                        (left + ankleRight) / 2f,
-                        botY + s + 28f,
-                        labelPaint
-                    )
+                    drawPath(cutPath, EmeraldDeep, style = cutStroke)
+                    drawPath(stitchPath, GoldChampagne, style = stitchStroke)
+                    drawLine(dimLineColor, Offset(left, riseY), Offset(crotchRight, riseY), 1.8f, pathEffect = dimDash)
+
+                    nc.drawText("خصر ${f1(geometry.waistHalfCm)} سم", (left + hipRight) / 2f, top - s - 12f, labelPaint)
+                    nc.drawText("حجر ${f1(geometry.armholeDepthCm)}", left - 44f, (top + riseY) / 2f, subPaint)
+                    nc.drawText("فخذ ${f1(geometry.widthCm)} سم", (left + crotchRight) / 2f, riseY + 22f, labelPaint)
+                    nc.drawText("توسيع ${f1(geometry.neckDepthCm)}", crotchRight + 10f, riseY - 12f, smallPaint)
+                    nc.drawText("طول ${f1(geometry.heightCm)}", left - 44f, (riseY + botY) / 2f, labelPaint)
+                    nc.drawText("رجل ${f1(ankleW.toDouble())} سم", (left + ankleRight) / 2f, botY + s + 28f, labelPaint)
                 }
 
                 "SKIRT" -> {
@@ -348,24 +318,30 @@ fun PatternCanvasPreview(
                         close()
                     }
 
-                    drawPath(cutPath, seamPxColor, style = cutStroke)
-                    drawPath(stitchPath, stitchColor, style = stitchStroke)
-                    drawContext.canvas.nativeCanvas.drawText(
-                        "الخصر ${f1(geometry.waistHalfCm)} سم",
-                        (left + waistRight) / 2f,
-                        top - s - 10f,
-                        labelPaint
-                    )
-                    drawContext.canvas.nativeCanvas.drawText(
-                        "الأرداف ${f1(geometry.hipHalfCm)} سم",
-                        (left + hipRight) / 2f,
-                        botY + s + 28f,
-                        subPaint
-                    )
+                    drawPath(cutPath, EmeraldDeep, style = cutStroke)
+                    drawPath(stitchPath, GoldChampagne, style = stitchStroke)
+                    drawLine(dimLineColor, Offset(left, hipY), Offset(hipRight, hipY), 1.8f, pathEffect = dimDash)
+
+                    if (geometry.dartCm > 0.5) {
+                        val dartX = left + waistQ * scale * 0.45f
+                        val halfDartPx = (geometry.dartCm.toFloat() * scale) / 2f
+                        val dartPath = Path().apply {
+                            moveTo(dartX - halfDartPx, top)
+                            lineTo(dartX, top + 45f)
+                            lineTo(dartX + halfDartPx, top)
+                        }
+                        drawPath(dartPath, GoldChampagne, style = Stroke(2f))
+                        nc.drawText("بنسة ${f1(geometry.dartCm)}", dartX, top + 66f, smallPaint)
+                    }
+
+                    nc.drawText("الخصر ${f1(geometry.waistHalfCm)} سم", (left + waistRight) / 2f, top - s - 12f, labelPaint)
+                    nc.drawText("الأرداف ${f1(geometry.hipHalfCm)} سم", (left + hipRight) / 2f, hipY + 22f, subPaint)
+                    nc.drawText("الطول ${f1(geometry.heightCm)}", left - 46f, (top + botY) / 2f, labelPaint)
+                    nc.drawText("الأسفل ${f1(geometry.hipHalfCm)} سم", (left + hipRight) / 2f, botY + s + 28f, labelPaint)
                 }
 
                 else -> {
-                    // BODICE / DRESS / ABAYA / KAFTAN / KIDS - رسم مقياسي حقيقي كامل
+                    // BODICE / DRESS / ABAYA / KAFTAN / KIDS - كل القياسات الميدانية على الرسم
                     val maxWCm = max(15.0, geometry.widthCm).toFloat()
                     val heightCm = max(30.0, geometry.heightCm).toFloat()
                     val neckWCm = geometry.neckWidthCm.toFloat().coerceIn(4f, maxWCm * 0.55f)
@@ -418,14 +394,18 @@ fun PatternCanvasPreview(
                         close()
                     }
 
-                    drawPath(cutPath, seamPxColor, style = cutStroke)
-                    drawPath(stitchPath, stitchColor, style = stitchStroke)
+                    drawPath(cutPath, EmeraldDeep, style = cutStroke)
+                    drawPath(stitchPath, GoldChampagne, style = stitchStroke)
 
-                    // بنسة الخصر بحجم متناسب فعلياً مع قيمة dartCm
+                    // خطوط مساعدة للأبعاد (الصدر والخصر)
+                    drawLine(dimLineColor, Offset(left, armY), Offset(chestX, armY), 1.6f, pathEffect = dimDash)
+                    drawLine(dimLineColor, Offset(left, waistY), Offset(waistX, waistY), 1.6f, pathEffect = dimDash)
+
+                    // بنسة الخصر بحجمها الحقيقي
                     if (geometry.dartCm > 0.5) {
                         val dartX = left + waistCm * scale * 0.42f
                         val halfDartPx = (geometry.dartCm.toFloat() * scale) / 2f
-                        val dartH = min(40f, (botY - top) * 0.22f)
+                        val dartH = min(38f, (botY - top) * 0.22f)
                         val dartPath = Path().apply {
                             moveTo(dartX, waistY - dartH)
                             lineTo(dartX - halfDartPx, waistY)
@@ -434,39 +414,24 @@ fun PatternCanvasPreview(
                             close()
                         }
                         drawPath(dartPath, GoldChampagne, style = Stroke(2.2f))
+                        nc.drawText("بنسة ${f1(geometry.dartCm)}", dartX, waistY + dartH * 0.7f + 20f, smallPaint)
                     }
 
-                    // أرقام القياسات مباشرة على الباترونة
-                    drawContext.canvas.nativeCanvas.drawText(
-                        "كتف ${f1(geometry.shoulderCm)}",
-                        (neckX + shX) / 2f,
-                        top - s - 10f,
-                        labelPaint
-                    )
-                    drawContext.canvas.nativeCanvas.drawText(
-                        "خصر ${f1(geometry.waistHalfCm)}",
-                        waistX + s + 44f,
-                        waistY + 6f,
-                        subPaint
-                    )
-                    drawContext.canvas.nativeCanvas.drawText(
-                        "طول ${f1(geometry.heightCm)} سم",
-                        left - 44f,
-                        (top + botY) / 2f,
-                        labelPaint
-                    )
-                    drawContext.canvas.nativeCanvas.drawText(
-                        "أسفل ${f1(geometry.hipHalfCm)} سم",
-                        (left + hemX) / 2f,
-                        botY + s + 28f,
-                        labelPaint
-                    )
+                    // جميع القياسات التطبيقية مباشرة فوق الرسم
+                    nc.drawText("رقبة ${f1(geometry.neckWidthCm)}", (left + neckX) / 2f, top - s - 12f, subPaint)
+                    nc.drawText("كتف ${f1(geometry.shoulderCm)}", (neckX + shX) / 2f + 16f, top - s - 12f, labelPaint)
+                    nc.drawText("عمق ${f1(geometry.neckDepthCm)}", left - 44f, (top + neckY) / 2f + 8f, smallPaint)
+                    nc.drawText("إبط ${f1(geometry.armholeDepthCm)}", chestX + s + 44f, (shY + armY) / 2f, subPaint)
+                    nc.drawText("صدر ${f1(geometry.widthCm)}", (left + chestX) / 2f, armY + 20f, labelPaint)
+                    nc.drawText("خصر ${f1(geometry.waistHalfCm)}", waistX + s + 44f, waistY + 6f, subPaint)
+                    nc.drawText("طول ${f1(geometry.heightCm)}", left - 44f, (neckY + botY) / 2f, labelPaint)
+                    nc.drawText("الأسفل ${f1(geometry.hipHalfCm)} سم", (left + hemX) / 2f, botY + s + 28f, labelPaint)
                 }
             }
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "مقياس حقيقي 1:1 | هامش القص الخارجي: ${f1(seamAllowanceCm)} سم",
+            text = "مقياس حقيقي 1:1 بالأرقام التطبيقية | هامش القص الخارجي: ${f1(seamAllowanceCm)} سم",
             fontSize = 11.sp,
             color = EmeraldDeep,
             fontWeight = FontWeight.SemiBold
