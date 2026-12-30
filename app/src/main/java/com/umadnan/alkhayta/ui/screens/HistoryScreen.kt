@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,6 +23,7 @@ import com.umadnan.alkhayta.ui.theme.*
 @Composable
 fun HistoryScreen(
     records: List<PatternRecordEntity>,
+    onReuseRecord: (PatternRecordEntity) -> Unit = {},
     onDelete: (PatternRecordEntity) -> Unit,
     onToggleStatus: (PatternRecordEntity) -> Unit
 ) {
@@ -43,7 +45,7 @@ fun HistoryScreen(
             .padding(16.dp)
     ) {
         Text(
-            text = "سجل الأعمال والباترونات (${records.size})",
+            text = "سجل الأعمال والزبونات (${records.size})",
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
             color = EmeraldDeep
@@ -107,7 +109,15 @@ fun HistoryScreen(
                             if (item.notes.isNotBlank()) {
                                 Text("ملاحظات: ${item.notes}", fontSize = 12.sp, color = TextSecondary)
                             }
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                TextButton(onClick = { onReuseRecord(item) }) {
+                                    Icon(Icons.Default.Refresh, contentDescription = null, tint = EmeraldDeep, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("استخدام القياسات", color = EmeraldDeep, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
                                 TextButton(onClick = { onDelete(item) }) {
                                     Icon(Icons.Default.Delete, contentDescription = null, tint = DangerRed, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))

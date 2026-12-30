@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity() {
                 AlKhaytaTheme {
                     var currentTab by remember { mutableIntStateOf(0) }
                     var selectedPattern by remember { mutableStateOf(PatternType.BASIC_BODICE) }
+                    var prefillRecord by remember { mutableStateOf<PatternRecordEntity?>(null) }
                     val records by dao.getAll().collectAsState(initial = emptyList())
                     val count by dao.getCount().collectAsState(initial = 0)
                     val today = remember { DateHelper.now() }
@@ -92,6 +93,8 @@ class MainActivity : ComponentActivity() {
                                 1 -> DraftScreen(
                                     selectedType = selectedPattern,
                                     onTypeChange = { selectedPattern = it },
+                                    prefillRecord = prefillRecord,
+                                    onPrefillConsumed = { prefillRecord = null },
                                     onSaveRecord = { clientName, type, m, res, notes ->
                                         val dates = DateHelper.now()
                                         val summary = res.metrics.joinToString(" | ") { "${it.label}: ${it.valueCm} سم" }
@@ -123,6 +126,10 @@ class MainActivity : ComponentActivity() {
                                 )
                                 2 -> HistoryScreen(
                                     records = records,
+                                    onReuseRecord = { rec ->
+                                        prefillRecord = rec
+                                        currentTab = 1
+                                    },
                                     onDelete = { record ->
                                         lifecycleScope.launch { dao.delete(record) }
                                     },

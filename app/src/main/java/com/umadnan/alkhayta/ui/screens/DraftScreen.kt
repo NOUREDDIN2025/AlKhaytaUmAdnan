@@ -8,21 +8,22 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.umadnan.alkhayta.data.local.PatternRecordEntity
 import com.umadnan.alkhayta.domain.engine.PatternMathEngine
 import com.umadnan.alkhayta.domain.model.*
 import com.umadnan.alkhayta.domain.util.DateHelper
+import com.umadnan.alkhayta.domain.util.PdfExporter
 import com.umadnan.alkhayta.ui.components.PatternCanvasPreview
 import com.umadnan.alkhayta.ui.theme.*
 
@@ -30,6 +31,8 @@ import com.umadnan.alkhayta.ui.theme.*
 fun DraftScreen(
     selectedType: PatternType,
     onTypeChange: (PatternType) -> Unit,
+    prefillRecord: PatternRecordEntity? = null,
+    onPrefillConsumed: () -> Unit = {},
     onSaveRecord: (
         clientName: String,
         type: PatternType,
@@ -38,6 +41,7 @@ fun DraftScreen(
         notes: String
     ) -> Unit
 ) {
+    val context = LocalContext.current
     var clientName by remember { mutableStateOf("") }
     var bust by remember { mutableStateOf("96") }
     var waist by remember { mutableStateOf("76") }
@@ -58,7 +62,25 @@ fun DraftScreen(
     var ease by remember { mutableStateOf(EaseLevel.STANDARD) }
     var neckline by remember { mutableStateOf(NecklineType.ROUND) }
     var fabric by remember { mutableStateOf(FabricType.CREPE) }
+    var showBackPiece by remember { mutableStateOf(false) }
     var savedBanner by remember { mutableStateOf(false) }
+
+    LaunchedEffect(prefillRecord) {
+        prefillRecord?.let { r ->
+            clientName = r.clientName
+            bust = r.bustCm.toString()
+            waist = r.waistCm.toString()
+            hip = r.hipCm.toString()
+            shoulder = r.shoulderWidthCm.toString()
+            length = r.garmentLengthCm.toString()
+            sleeveLen = r.sleeveLengthCm.toString()
+            neck = r.neckCm.toString()
+            seam = r.seamAllowanceCm.toString()
+            notes = r.notes
+            PatternType.entries.find { it.name == r.patternTypeName }?.let { onTypeChange(it) }
+            onPrefillConsumed()
+        }
+    }
 
     val measurements = BodyMeasurements(
         bustCm = bust.toDoubleOrNull() ?: 0.0,
@@ -84,6 +106,19 @@ fun DraftScreen(
     val result = remember(selectedType, measurements) {
         PatternMathEngine.calculate(selectedType, measurements)
     }
+
+    // تعديل هندسة العرض عند اختيار قطعة الخلف (رقبة أعلى 2 سم وإبط أخف عمقاً)
+    val displayGeometry = remember(result.canvasPoints, showBackPiece) {
+        if (showBackPiece && result.canvasPoints.shapeKind == "BODICE") {
+            result.canvasPoints.copy(
+                neckDepthCm = 2.0,
+                armholeDepthCm = (result.canvasPoints.armholeDepthCm - 1.0).coerceAtLeast(10.0)
+            )
+        } else {
+            result.canvasPoints
+        }
+    }
+
     val today = remember { DateHelper.now() }
 
     LazyColumn(
@@ -214,8 +249,65 @@ fun DraftScreen(
             }
         }
 
+        if (result.canvasPoints.shapeKind == "BODICE") {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = !showBackPiece,
+                        onClick = { showBackPiece = false },
+                        label = { Text("قطعة الأمام") },
+                        modifier = Modifier.weight(1f)
+                    )
+                    FilterChip(
+                        selected = showBackPiece,
+                        onClick = { showBackPiece = true },
+                        label = { Text("قطعة الخلف") },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+
         item {
-            PatternCanvasPreview(geometry = result.canvasPoints, seamAllowanceCm = measurements.seamAllowanceCm)
+            PatternCanvasPreview(
+                geometry = displayGeometry,
+                seamAllowanceCm = measurements.seamAllowanceCm
+            )
+        }
+
+        // أزرار تصدير PDF ومشاركة الطلبية عبر WhatsApp
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedButton(
+                    onClick = {
+                        PdfExporter.exportAndShare(context, clientName, measurements, result, today, notes)
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp),
+                    enabled = result.isValid
+                ) {
+                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("تصدير PDF", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(
+                    onClick = {
+                        PdfExporter.shareOrderText(context, clientName, measurements, result, today, notes)
+                    },
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("مشاركة الطلبية", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+            }
         }
 
         item {
