@@ -288,7 +288,7 @@ fun PatternCanvasPreview(
 
                 "SKIRT" -> {
                     val waistQ = max(12.0, geometry.waistHalfCm).toFloat()
-                    val hipQ = max(waistQ, geometry.hipHalfCm).toFloat()
+                    val hipQ = max(waistQ, geometry.hipHalfCm.toFloat())
                     val lenCm = max(25.0, geometry.heightCm).toFloat()
                     val hipYCm = min(20f, lenCm * 0.35f)
                     val scale = min(availW / (hipQ + seamCm * 2f), availH / (lenCm + seamCm * 2f))
