@@ -263,7 +263,7 @@ fun PatternCanvasPreview(
                     val lenCm = max(40.0, geometry.heightCm).toFloat()
                     val riseCm = max(14.0, geometry.armholeDepthCm).toFloat().coerceAtMost(lenCm * 0.45f)
                     val crotchExt = max(2.0, geometry.neckDepthCm).toFloat()
-                    val ankleW = max(12.0, geometry.waistHalfCm * 0.72f)
+                    val ankleW = max(12.0, geometry.waistHalfCm * 0.72).toFloat()
                     val scale = min(availW / (thighW + seamCm * 2f), availH / (lenCm + seamCm * 2f))
 
                     val left = (w - thighW * scale) / 2f
