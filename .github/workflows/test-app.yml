@@ -41,27 +41,7 @@ jobs:
           arch: x86_64
           profile: pixel_4
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: |
-            adb install -r app/build/outputs/apk/debug/app-debug.apk
-            adb logcat -c
-            adb shell am start -n com.umadnan.alkhayta/.MainActivity
-            sleep 10
-            PID=$(adb shell pidof com.umadnan.alkhayta || true)
-            echo "App PID: $PID"
-            if [ -z "$PID" ]; then
-              echo "APP FAILED TO START!"
-              adb logcat -d | tail -n 80
-              exit 1
-            fi
-            CRASHES=$(adb logcat -d | grep -i "FATAL EXCEPTION" || true)
-            if [ -n "$CRASHES" ]; then
-              echo "CRASH DETECTED!"
-              adb logcat -d | grep -A 25 -i "FATAL EXCEPTION"
-              exit 1
-            fi
-            adb shell screencap -p /sdcard/home.png
-            adb pull /sdcard/home.png ./home-screenshot.png
-            echo "APP RUNNING SUCCESSFULLY WITHOUT CRASH!"
+          script: bash scripts/verify_app.sh
 
       - name: Upload Cloud Screenshot
         if: always()
